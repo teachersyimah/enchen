@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Deep Sea Arcade Challenge</title>
+    <style>
+        :root {
+            --coral-glow: #ff6b81;
+            --coral-orange: #ff7f50;
+            --ocean-deep: #001e3d;
+            --ocean-light: #00d2ff;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030712;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            user-select: none;
+        }
+
+        /* Phone Screen Emulation Container */
+        #phone-shell {
+            width: 100vw;
+            height: 100vh;
+            max-width: 450px;
+            max-height: 850px;
+            background: linear-gradient(180deg, #004475 0%, #001a33 100%);
+            border-radius: 30px;
+            box-shadow: 0 0 60px rgba(0, 210, 255, 0.25);
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- IMMERSIVE UNDERWATER ENVIRONMENT ANIMATIONS --- */
+        
+        /* Floating Light Rays (Sunlight filtering down) */
+        .light-rays {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 60%;
+            background: linear-gradient(45deg, transparent, rgba(0, 210, 255, 0.15), transparent);
+            background-size: 200% 200%;
+            animation: waveRays 8s infinite ease-in-out;
+            pointer-events: none;
+            z-index: 1;
+        }
+        @keyframes waveRays {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Floating Bubbles Generation */
+        .bubble {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            bottom: -60px;
+            animation: floatUp 7s infinite linear;
+            z-index: 2;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+            20% { opacity: 0.6; }
+            80% { opacity: 0.6; }
+            100% { transform: translateY(-950px) translateX(60px) scale(0.8); opacity: 0; }
+        }
+
+        /* Animated Coral Reef Layer (Left & Right Bottom) */
+        .coral-reef-left, .coral-reef-right {
+            position: absolute;
+            bottom: -20px;
+            width: 160px;
+            height: 160px;
+            opacity: 0.45;
+            z-index: 3;
+            filter: drop-shadow(0 0 15px var(--coral-glow));
+            transform-origin: bottom center;
+            animation: coralSway 4s infinite alternate ease-in-out;
+        }
+        .coral-reef-left { left: -20px; }
+        .coral-reef-right { right: -20px; animation-delay: -2s; }
+
+        @keyframes coralSway {
+            0% { transform: rotate(-3deg) scale(1); }
+            100% { transform: rotate(3deg) scale(1.03); }
+        }
+
+        /* Elegant Manta Ray Silhouette Background Animations */
+        .manta-swim {
+            position: absolute;
+            width: 140px;
+            opacity: 0.22;
+            z-index: 2;
+            pointer-events: none;
+        }
+        .manta-left {
+            left: -160px; top: 18%;
+            animation: swimRight 15s infinite linear;
+        }
+        .manta-right {
+            right: -160px; top: 45%;
+            animation: swimLeft 19s infinite linear;
+        }
+        @keyframes swimRight {
+            0% { left: -160px; transform: scaleX(1) translateY(0); }
+            50% { translateY: -20px; }
+            100% { left: 100%; transform: scaleX(1) translateY(0); }
+        }
+        @keyframes swimLeft {
+            0% { right: -160px; transform: scaleX(-1) translateY(0); }
+            50% { translateY: 20px; }
+            100% { right: 100%; transform: scaleX(-1) translateY(0); }
+        }
+
+        /* --- INTERFACE DESIGN --- */
+        #game-header {
+            height: 95px;
+            text-align: center;
+            padding-top: 20px;
+            z-index: 10;
+        }
+        #game-title {
+            font-size: 1.9rem;
+            margin: 0;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 30%, var(--ocean-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 4px 15px rgba(0,210,255,0.4);
+        }
+        #game-status {
+            font-size: 0.95rem;
+            color: #b3e5fc;
+            margin-top: 6px;
+            font-weight: 600;
+        }
+
+        #stage-container {
+            flex-grow: 1;
+            position: relative;
+            margin: 5px 25px;
+            background: rgba(0, 30, 60, 0.45);
+            border: 2px solid rgba(0, 210, 255, 0.2);
+            border-radius: 24px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+            overflow: hidden;
+            z-index: 5;
+        }
+
+        #game-footer {
+            height: 140px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        /* --- GAME ENGINE ELEMENT STYLES --- */
+        
+        /* Game 1: Pop Pearl Elements */
+        .pearl-target {
+            position: absolute;
+            width: 44px;
+            height: 44px;
+            background: radial-gradient(circle at 35% 35%, #ffffff 0%, #a2d2ff 70%, #3a86ff 100%);
+            border-radius: 50%;
+            box-shadow: 0 0 20px #ffffff, 0 0 10px var(--ocean-light);
+            cursor: pointer;
+            animation: pearlPulse 1.5s infinite alternate ease-in-out;
+        }
+        @keyframes pearlPulse {
+            0% { transform: scale(1); box-shadow: 0 0 15px #fff; }
+            100% { transform: scale(1.1); box-shadow: 0 0 25px #fff, 0 0 15px var(--ocean-light); }
+        }
+
+        /* Game 2: Manta Obstacle Dodge Elements */
+        #player-avatar {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            background: radial-gradient(circle at 30% 30%, #51ff00, #009432);
+            border-radius: 50%;
+            box-shadow: 0 0 15px #51ff00;
+            transition: all 0.12s ease-out;
+        }
+        .obstacle-manta {
+            position: absolute;
+            width: 75px;
+            height: 32px;
+            fill: #74b9ff;
+            filter: drop-shadow(0 0 8px rgba(116, 185, 255, 0.6));
+        }
+
+        /* Game 3: Dynamic Coral Maze Elements */
+        #maze-grid {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            gap: 1px;
+        }
+        .tile { background: transparent; }
+        .wall { 
+            background: linear-gradient(135deg, var(--coral-orange), #ff4757);
+            box-shadow: 0 0 6px rgba(255, 127, 80, 0.7);
+            border-radius: 3px;
+        }
+        #maze-pearl {
+            position: absolute;
+            background: radial-gradient(circle at 30% 30%, #fff, #b3e5fc);
+            border-radius: 50%;
+            box-shadow: 0 0 12px white;
+            z-index: 20;
+            transition: all 0.08s linear;
+        }
+        #final-lock {
+            position: absolute;
+            width: 75px;
+            height: 75px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 2px dashed #ffffff;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            box-shadow: 0 0 20px rgba(255,255,255,0.4);
+            font-size: 0.8rem;
+            color: white;
+            animation: rotateLock 10s infinite linear;
+        }
+        @keyframes rotateLock { 100% { transform: rotate(360deg); } }
+
+        /* Mobile Controller Layout */
+        .dpad {
+            display: grid;
+            grid-template-areas: 
+                ". up ."
+                "left . right"
+                ". down .";
+            gap: 8px;
+        }
+        .btn-ctrl {
+            width: 52px;
+            height: 52px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255,255,255,0.4);
+            color: white;
+            border-radius: 50%;
+            font-size: 1.4rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .btn-ctrl:active {
+            background: rgba(255,255,255,0.35);
+            transform: scale(0.95);
+        }
+
+        /* --- HEARTWARMING MESSAGE CONTAINER ROOM --- */
+        #victory-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #00254d 0%, #000b14 100%);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 25px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        #msg-box {
+            background: rgba(255, 255, 255, 0.06);
+            border: 2px solid rgba(0, 210, 255, 0.4);
+            padding: 25px;
+            border-radius: 24px;
+            box-shadow: 0 0 35px rgba(0, 210, 255, 0.2);
+            backdrop-filter: blur(12px);
+            animation: ultraPop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes ultraPop {
+            0% { opacity: 0; transform: scale(0.7) translateY(30px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .highlight {
+            background: linear-gradient(45deg, #ff7f50, #ff6b81);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body onload="startLevel(1)">
+
+    <div id="phone-shell">
+        <!-- Environmental Sea Animations -->
+        <div class="light-rays"></div>
+        <div class="bubble" style="left: 8%; width: 18px; height: 18px; animation-delay: 0s; animation-duration: 6s;"></div>
+        <div class="bubble" style="left: 35%; width: 28px; height: 28px; animation-delay: 1.5s; animation-duration: 8s;"></div>
+        <div class="bubble" style="left: 75%; width: 14px; height: 14px; animation-delay: 3s; animation-duration: 5s;"></div>
+        <div class="bubble" style="left: 90%; width: 22px; height: 22px; animation-delay: 4.5s; animation-duration: 7s;"></div>
+        
+        <!-- Coral SVGs -->
+        <svg class="coral-reef-left" viewBox="0 0 100 100" fill="var(--coral-glow)">
+            <path d="M10,100 Q30,40 25,20 Q20,5 35,10 Q40,30 50,60 Q65,20 60,5 Q75,8 70,40 Q85,50 90,100 Z"/>
+        </svg>
+        <svg class="coral-reef-right" viewBox="0 0 100 100" fill="var(--coral-orange)">
+            <path d="M90,100 Q70,40 75,20 Q80,5 65,10 Q60,30 50,60 Q35,20 40,5 Q25,8 30,40 Q15,50 10,100 Z"/>
+        </svg>
+
+        <!-- Manta Ray Silhouettes Background -->
+        <svg class="manta-swim manta-left" viewBox="0 0 100 60" fill="rgba(0, 210, 255, 0.15)">
+            <path d="M 50 0 C 75 8, 95 18, 100 28 C 80 32, 65 28, 50 55 C 35 28, 20 32, 0 28 C 5 18, 25 8, 50 0 Z"/>
+        </svg>
+        <svg class="manta-swim manta-right" viewBox="0 0 100 60" fill="rgba(0, 210, 255, 0.15)">
+            <path d="M 50 0 C 75 8, 95 18, 100 28 C 80 32, 65 28, 50 55 C 35 28, 20 32, 0 28 C 5 18, 25 8, 50 0 Z"/>
+        </svg>
+
+        <!-- Header Panel -->
+        <div id="game-header">
+            <h1 id="game-title">Deep Sea Arcade</h1>
+            <div id="game-status">Preparing Trials...</div>
+        </div>
+
+        <!-- Interactive Stage Board -->
+        <div id="stage-container"></div>
+
+        <!-- Controller D-Pad Footer -->
+        <div id="game-footer">
+            <div id="control-panel"></div>
+        </div>
+
+        <!-- The Final Secret Message Layout -->
+        <div id="victory-screen">
+            <div id="msg-box">
+                <p style="color: #00d2ff; font-size: 1.1rem; margin: 0; font-weight: 600; letter-spacing: 1px;">cima wanna tell something to</p>
+                <h1 style="font-size: 2.8rem; margin: 5px 0 20px 0; text-shadow: 0 0 15px var(--coral-glow); font-weight: 900;">Ezatul</h1>
+                
+                <p style="line-height: 1.7; font-size: 1.1rem; text-align: justify; color: #e3f2fd;">
+                    Hey Ezatul, I know this is random. Just wanna say that <span class="highlight">I am proud of you and happy to see where you are right now. You deserve to be happy.</span> <br><br>
+                    Let's tackle more challenges in life together! From the deep sea up to the highest mountains. Love you! 🌊⛰️💙✨
+                </p>
+
+                <button onclick="restartArcade()" style="margin-top: 20px; background: linear-gradient(135deg, var(--coral-glow), #ff4757); border: none; padding: 12px 28px; color: white; border-radius: 25px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 107, 129, 0.4);">Play Again 🔄</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentLevel = 1;
+        const stage = document.getElementById('stage-container');
+        const statusText = document.getElementById('game-status');
+        const footerControls = document.getElementById('control-panel');
+
+        // Game 1 Settings
+        let pearlsCount = 0;
+
+        // Game 2 Settings
+        let pAvatar = { x: 180, y: 350 };
+        let mantas = [];
+        let game2LoopId;
+
+        // Game 3 Settings (Maze Mapping Matrix)
+        let mazePos = { r: 10, c: 5 };
+        const mazeDef = [
+            [1,1,1,1,1,0,1,1,1,1,1],
+            [1,0,0,0,1,0,1,0,0,0,1],
+            [1,0,1,0,0,0,0,0,1,0,1],
+            [1,0,1,1,1,0,1,1,1,0,1],
+            [1,0,0,0,1,0,1,0,0,0,1],
+            [1,1,1,0,1,0,1,0,1,1,1],
+            [1,0,0,0,0,0,0,0,0,0,1],
+            [1,0,1,1,1,0,1,1,1,0,1],
+            [1,0,1,0,0,0,0,0,1,0,1],
+            [1,0,0,0,1,0,1,0,0,0,1],
+            [1,1,1,1,1,0,1,1,1,1,1]
+        ];
+
+        function startLevel(lvl) {
+            currentLevel = lvl;
+            stage.innerHTML = '';
+            footerControls.innerHTML = '';
+            clearInterval(game2LoopId);
+
+            if (lvl === 1) {
+                statusText.innerHTML = "🎯 Pop 5 Glowing Pearls to Start! 🎯";
+                pearlsCount = 0;
+                spawnArcadePearl();
+            } 
+            else if (lvl === 2) {
+                statusText.innerHTML = "🐢 Dodge the Swimming Manta Rays! 🐢";
+                pAvatar = { x: 180, y: 340 };
+                mantas = [
+                    { x: 10, y: 80, speed: 4.5, dir: 1 },
+                    { x: 220, y: 170, speed: 5.5, dir: -1 },
+                    { x: 80, y: 260, speed: 3.5, dir: 1 }
+                ];
+                
+                stage.innerHTML = `<div id="player-avatar"></div>`;
+                mantas.forEach((m, i) => {
+                    stage.innerHTML += `
+                        <svg class="obstacle-manta" id="m-obs-${i}" viewBox="0 0 100 60">
+                            <path d="M 50 0 C 75 8, 95 18, 100 28 C 80 32, 65 28, 50 55 C 35 28, 20 32, 0 28 C 5 18, 25 8, 50 0 Z"/>
+                        </svg>`;
+                });
+
+                attachDPad("movePlayer2");
+                updateAvatarUI();
+                game2LoopId = setInterval(runGame2Loop, 30);
+            } 
+            else if (lvl === 3) {
+                statusText.innerHTML = "🧩 Guide the Pearl out of the Coral Maze! 🧩";
+                const r = mazeDef.length; const c = mazeDef[0].length;
+                
+                let html = `<div id="maze-grid" style="grid-template-rows: repeat(${r}, 1fr); grid-template-columns: repeat(${c}, 1fr);">`;
+                for(let i=0; i<r; i++) {
+                    for(let j=0; j<c; j++) {
+                        html += `<div class="tile ${mazeDef[i][j]===1 ? 'wall':''}"></div>`;
+                    }
+                }
+                html += `<div id="maze-pearl"></div></div>`;
+                html += `<div id="final-lock" style="top: -25px; left: calc(50% - 37px)">🔑<br>EZATUL</div>`;
+                stage.innerHTML = html;
+
+                attachDPad("handleMazeAction");
+                mazePos = { r: 10, c: 5 };
+                updateMazeUI();
+            }
+        }
+
+        function attachDPad(actionFunctionName) {
+            footerControls.innerHTML = `
+                <div class="dpad">
+                    <div class="btn-ctrl" style="grid-area: up" onclick="${actionFunctionName}('up')">▲</div>
+                    <div class="btn-ctrl" style="grid-area: left" onclick="${actionFunctionName}('left')">◀</div>
+                    <div class="btn-ctrl" style="grid-area: right" onclick="${actionFunctionName}('right')">▶</div>
+                    <div class="btn-ctrl" style="grid-area: down" onclick="${actionFunctionName}('down')">▼</div>
+                </div>`;
+        }
+
+        // --- GAME 1 LOGIC ---
+        function spawnArcadePearl() {
+            if (currentLevel !== 1) return;
+            const p = document.createElement('div');
+            p.className = 'pearl-target';
+            p.style.left = Math.random() * (stage.clientWidth - 50) + 'px';
+            p.style.top = Math.random() * (stage.clientHeight - 50) + 'px';
+            p.onclick = () => {
+                pearlsCount++;
+                p.remove();
+                if (pearlsCount >= 5) startLevel(2);
+                else spawnArcadePearl();
+            };
+            stage.appendChild(p);
+        }
+
+        // --- GAME 2 LOGIC ---
+        function movePlayer2(dir) {
+            let step = 28;
+            if (dir === 'up') pAvatar.y -= step;
+            if (dir === 'down') pAvatar.y += step;
+            if (dir === 'left') pAvatar.x -= step;
+            if (dir === 'right') pAvatar.x += step;
+
+            pAvatar.x = Math.max(5, Math.min(stage.clientWidth - 35, pAvatar.x));
+            pAvatar.y = Math.max(0, Math.min(stage.clientHeight - 35, pAvatar.y));
+            updateAvatarUI();
+
+            if (pAvatar.y <= 5) {
+                clearInterval(game2LoopId);
+                startLevel(3);
+            }
+        }
+
+        function updateAvatarUI() {
+            const a = document.getElementById('player-avatar');
+            if(a) { a.style.left = pAvatar.x + 'px'; a.style.top = pAvatar.y + 'px'; }
+        }
+
+        function runGame2Loop() {
+            mantas.forEach((m, i) => {
+                m.x += m.speed * m.dir;
+                if (m.x > stage.clientWidth) m.x = -75;
+                if (m.x < -75) m.x = stage.clientWidth;
+
+                const el = document.getElementById(`m-obs-${i}`);
+                if (el) { el.style.left = m.x + 'px'; el.style.top = m.y + 'px'; }
+
+                // Precision Hitbox Collision Check
+                if (pAvatar.x < m.x + 70 && pAvatar.x + 28 > m.x &&
+                    pAvatar.y < m.y + 28 && pAvatar.y + 28 > m.y) {
+                    pAvatar = { x: 180, y: 340 }; // Reset position on hit
+                    updateAvatarUI();
+                }
+            });
+        }
+
+        // --- GAME 3 LOGIC (MAZE) ---
+        function updateMazeUI() {
+            const p = document.getElementById('maze-pearl');
+            const r = mazeDef.length; const c = mazeDef[0].length;
+            if(p) {
+                p.style.width = `calc(${100 / c}% - 4px)`;
+                p.style.height = `calc(${100 / r}% - 4px)`;
+                p.style.left = `calc(${(mazePos.c * (100 / c))}% + 2px)`;
+                p.style.top = `calc(${(mazePos.r * (100 / r))}% + 2px)`;
+            }
+        }
+
+        function handleMazeAction(dir) {
+            let nr = mazePos.r; let nc = mazePos.c;
+            if (dir === 'up') nr--;
+            if (dir === 'down') nr++;
+            if (dir === 'left') nc--;
+            if (dir === 'right') nc++;
+
+            // Reached the unlock area boundary at the top
+            if (nr === -1 && nc === 5) {
+                document.getElementById('victory-screen').style.display = 'flex';
+                return;
+            }
+
+            if (nr >= 0 && nr < mazeDef.length && nc >= 0 && nc < mazeDef[0].length) {
+                if (mazeDef[nr][nc] === 0) {
+                    mazePos.r = nr;
+                    mazePos.c = nc;
+                    updateMazeUI();
+                }
+            }
+        }
+
+        function restartArcade() {
+            document.getElementById('victory-screen').style.display = 'none';
+            startLevel(1);
+        }
+    </script>
+</body>
+</html>
